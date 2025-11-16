@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>送给你的一个小惊喜</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #ff9a9e, #2b1055);
+      font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft Yahei",sans-serif;
+      color: #fff;
+      overflow: hidden;
+    }
+    .container {
+      text-align: center;
+      padding: 24px;
+      max-width: 480px;
+    }
+    /* 大爱心 */
+    .heart {
+      position: relative;
+      width: 180px;
+      height: 160px;
+      margin: 0 auto 24px;
+      animation: pulse 1.2s infinite;
+    }
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 90px;
+      height: 140px;
+      border-radius: 90px 90px 0 0;
+      background: linear-gradient(135deg, #ff0844, #ffb199);
+    }
+    .heart::before {
+      left: 90px;
+      transform-origin: 0 100%;
+      transform: rotate(-45deg);
+    }
+    .heart::after {
+      left: 0;
+      transform-origin: 100% 100%;
+      transform: rotate(45deg);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    /* 飘动的小爱心背景 */
+    .floating-heart {
+      position: fixed;
+      bottom: -40px;
+      width: 16px;
+      height: 16px;
+      background: rgba(255,255,255,0.6);
+      transform: rotate(45deg);
+      animation: floatUp 6s linear infinite;
+    }
+    .floating-heart::before,
+    .floating-heart::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      background: rgba(255,255,255,0.6);
+      border-radius: 50%;
+    }
+    .floating-heart::before { top: -8px; left: 0; }
+    .floating-heart::after  { left: -8px; top: 0; }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(45deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-110vh) rotate(45deg);
+        opacity: 0;
+      }
+    }
+
+    h1 {
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+    .sub {
+      font-size: 16px;
+      opacity: .9;
+      margin-bottom: 16px;
+    }
+    .time {
+      font-size: 14px;
+      opacity: .85;
+      margin-top: 8px;
+    }
+    .msg {
+      margin-top: 16px;
+      font-size: 15px;
+      line-height: 1.8;
+      min-height: 80px;
+      white-space: pre-line;
+    }
+    .btn-box {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .15s, background .15s;
+    }
+    button:active {
+      transform: scale(0.96);
+      background: rgba(255,255,255,0.3);
+    }
+    .tip {
+      margin-top: 8px;
+      font-size: 12px;
+      opacity: .75;
+    }
+  </style>
+</head>
+<body>
+  <!-- 飘动背景爱心（JS 会克隆多个） -->
+  <div class="floating-heart" id="fh-template" style="left: 10%; animation-delay: 0s;"></div>
+
+  <div class="container">
+    <div class="heart"></div>
+
+    <!-- TODO 1：把“XXX”和“某一天”改成你的信息 -->
+    <h1>梁宝静，我喜欢你 💗</h1>
+    <div class="sub">从好早之前开始，你就住进了我的心里。</div>
+
+    <!-- 计时 -->
+    <div class="time" id="timeText"></div>
+
+    <!-- 打字机文字 -->
+    <div class="msg" id="msg"></div>
+
+    <div class="btn-box">
+      <button id="playBtn">点我播放 / 暂停音乐 🎵</button>
+    </div>
+    <div class="tip">如果没有自动播放，请点一下上面的按钮～</div>
+  </div>
+
+  <!-- TODO 4：这里可以换成你自己的 mp3 链接（必须是 http(s) 的网络地址） -->
+  <audio id="bgm" src="bgm.mp3" loop></audio>
+
+  <script>
+    // TODO 2：把这里改成你们“在一起”或“认识”的日期
+    // 格式示例：2024-05-20T00:00:00
+    const startDate = new Date("2025-11-06T22:30:00");
+
+    // TODO 3：这里写你想对 TA 说的话（可以多行）
+    const fullText = [
+      "遇见你之后，\n我开始期待每一天的日出和日落。",
+      "",
+      "也许我不是最特别的那个，",
+      "但我会用我自己的方式，",
+      "好好地喜欢你、照顾你、陪着你。",
+      "",
+      "未来的路，",
+      "我希望都能有你在。"
+    ].join("\n");
+
+    // 计时显示：我们在一起第几天
+    function updateTime() {
+      const now = new Date();
+      const diff = now - startDate;
+      if (isNaN(diff)) {
+        document.getElementById("timeText").textContent = "（时间格式写错啦，记得改一下 JS 里的日期）";
+        return;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      document.getElementById("timeText").textContent =
+        "已经陪你走过了 " + days + " 天 💫";
+    }
+    updateTime();
+    setInterval(updateTime, 60 * 1000);
+
+    // 打字机效果
+    const msgEl = document.getElementById("msg");
+    let idx = 0;
+    function typeText() {
+      if (idx <= fullText.length) {
+        msgEl.textContent = fullText.slice(0, idx);
+        idx++;
+        setTimeout(typeText, 60); // 打字速度可以调节
+      }
+    }
+    typeText();
+
+    // 背景音乐播放按钮
+    const bgm = document.getElementById("bgm");
+    const playBtn = document.getElementById("playBtn");
+    let isPlaying = false;
+
+    playBtn.addEventListener("click", function () {
+      if (!bgm.src) {
+        alert("还没有设置音乐链接哦，在代码里搜索 'TODO 4' 去改一下～");
+        return;
+      }
+      if (!isPlaying) {
+        bgm.play();
+        isPlaying = true;
+        playBtn.textContent = "暂停音乐 ⏸";
+      } else {
+        bgm.pause();
+        isPlaying = false;
+        playBtn.textContent = "点我播放音乐 🎵";
+      }
+    });
+
+    // 尝试自动播放（有些手机浏览器会拦截）
+    document.addEventListener("DOMContentLoaded", function () {
+      if (bgm.src) {
+        bgm.play().then(function () {
+          isPlaying = true;
+          playBtn.textContent = "暂停音乐 ⏸";
+        }).catch(function () {
+          // 被拦截就静默，等待用户点击按钮
+        });
+      }
+    });
+
+    // 生成多个飘动小爱心
+    const template = document.getElementById("fh-template");
+    for (let i = 0; i < 15; i++) {
+      const h = template.cloneNode(true);
+      h.style.left = Math.random() * 100 + "%";
+      h.style.animationDelay = (Math.random() * 6) + "s";
+      h.style.opacity = 0.4 + Math.random() * 0.6;
+      document.body.appendChild(h);
+    }
+    template.style.display = "none";
+  </script>
+</body>
+</html>
